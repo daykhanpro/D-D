@@ -14,9 +14,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -76,16 +76,9 @@ class MainActivity : ComponentActivity() {
                                 busy = true
                                 error = null
                                 try {
-                                    val webClientId = resources.getIdentifier(
-                                        "default_web_client_id", "string", packageName
-                                    )
-                                    if (webClientId == 0) {
-                                        error = "Google girişi sazlanmadyk: täze google-services.json goýuň."
-                                        return@launch
-                                    }
                                     val googleOption = GetGoogleIdOption.Builder()
                                         .setFilterByAuthorizedAccounts(false)
-                                        .setServerClientId(getString(webClientId))
+                                        .setServerClientId(getString(R.string.default_web_client_id))
                                         .setAutoSelectEnabled(false)
                                         .build()
                                     val request = GetCredentialRequest.Builder()
@@ -301,7 +294,7 @@ private fun FeedScreen(user: FirebaseUser, onSignOut: () -> Unit) {
                 },
                 actions = {
                     IconButton(onClick = onSignOut) {
-                        Icon(Icons.Default.Logout, contentDescription = "Çykmak")
+                        Icon(Icons.Default.ExitToApp, contentDescription = "Çykmak")
                     }
                 }
             )
@@ -445,7 +438,7 @@ private fun QuoteCard(
                     Text("${quote.likesCount}")
                 }
                 TextButton(onClick = onComments) {
-                    Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Komment")
+                    Icon(Icons.Default.MailOutline, contentDescription = "Komment")
                     Spacer(Modifier.width(5.dp))
                     Text("Komment")
                 }
