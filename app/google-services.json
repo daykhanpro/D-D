@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "324270538036",
+    "project_id": "duygy-damjalary",
+    "storage_bucket": "duygy-damjalary.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:324270538036:android:232a422d56df8141913961",
+        "android_client_info": {
+          "package_name": "com.duygy.damjalary"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBIzxSGJ9TZbH-oCtqaGiyS5Xb9LzMnOdo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
