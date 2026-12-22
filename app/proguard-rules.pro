@@ -1,1 +1,3 @@
-# Keep app rules here if minification is enabled in a future release.
+# Credential Manager (Google girişi) R8-den goralýar
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }
