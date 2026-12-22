@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /quotes/{quoteId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.likesCount == 0;
+
+      allow delete: if signedIn()
+        && resource.data.authorUid == request.auth.uid;
+
+      // Like-count changes must correspond to this user's like document.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount'])
+        && (
+          (
+            request.resource.data.likesCount == resource.data.likesCount + 1
+            && existsAfter(/databases/$(database)/documents/quotes/$(quoteId)/likes/$(request.auth.uid))
+          )
+          ||
+          (
+            request.resource.data.likesCount == resource.data.likesCount - 1
+            && !existsAfter(/databases/$(database)/documents/quotes/$(quoteId)/likes/$(request.auth.uid))
+          )
+        );
+
+      match /likes/{userId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && userId == request.auth.uid
+          && request.resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && userId == request.auth.uid;
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 300;
+        allow update, delete: if signedIn()
+          && resource.data.authorUid == request.auth.uid;
+      }
+    }
+  }
+}
