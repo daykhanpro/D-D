@@ -12,7 +12,20 @@
           "package_name": "com.duygy.damjalary"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "324270538036-79osjr3aur2o9mlc5c06ib9eount8ahs.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.duygy.damjalary",
+            "certificate_hash": "770f68f26640e6f92e5e9628eb8eab3b223f9405"
+          }
+        },
+        {
+          "client_id": "324270538036-n9dke7u3mcpio1kmsfvkaea4dk692f7t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBIzxSGJ9TZbH-oCtqaGiyS5Xb9LzMnOdo"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "324270538036-n9dke7u3mcpio1kmsfvkaea4dk692f7t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
