@@ -76,9 +76,16 @@ class MainActivity : ComponentActivity() {
                                 busy = true
                                 error = null
                                 try {
+                                    val webClientId = resources.getIdentifier(
+                                        "default_web_client_id", "string", packageName
+                                    )
+                                    if (webClientId == 0) {
+                                        error = "Google girişi sazlanmadyk: täze google-services.json goýuň."
+                                        return@launch
+                                    }
                                     val googleOption = GetGoogleIdOption.Builder()
                                         .setFilterByAuthorizedAccounts(false)
-                                        .setServerClientId(getString(R.string.default_web_client_id))
+                                        .setServerClientId(getString(webClientId))
                                         .setAutoSelectEnabled(false)
                                         .build()
                                     val request = GetCredentialRequest.Builder()
