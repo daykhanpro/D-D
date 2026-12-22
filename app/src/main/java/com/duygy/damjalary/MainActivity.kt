@@ -181,6 +181,13 @@ private data class Quote(
     val likesCount: Long
 )
 
+private data class Comment(
+    val id: String,
+    val authorUid: String,
+    val authorName: String,
+    val text: String
+)
+
 private object QuoteRepository {
     private val db get() = FirebaseFirestore.getInstance()
 
@@ -239,12 +246,17 @@ private object QuoteRepository {
         db.collection("quotes").document(quoteId).collection("likes").document(uid)
             .addSnapshotListener { snapshot, _ -> onChange(snapshot?.exists() == true) }
 
-    fun listenComments(quoteId: String, onChange: (List<Pair<String, String>>) -> Unit): ListenerRegistration =
+    fun listenComments(quoteId: String, onChange: (List<Comment>) -> Unit): ListenerRegistration =
         db.collection("quotes").document(quoteId).collection("comments")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, _ ->
                 onChange(snapshot?.documents.orEmpty().map {
-                    (it.getString("authorName") ?: "Ulanyjy") to it.getString("text").orEmpty()
+                    Comment(
+                        it.id,
+                        it.getString("authorUid").orEmpty(),
+                        it.getString("authorName") ?: "Ulanyjy",
+                        it.getString("text").orEmpty()
+                    )
                 })
             }
 
@@ -257,6 +269,15 @@ private object QuoteRepository {
                 "createdAt" to FieldValue.serverTimestamp()
             )
         ).await()
+    }
+
+    fun listenAdmin(uid: String, onChange: (Boolean) -> Unit): ListenerRegistration =
+        db.collection("admins").document(uid)
+            .addSnapshotListener { snapshot, _ -> onChange(snapshot?.exists() == true) }
+
+    suspend fun deleteComment(quoteId: String, commentId: String) {
+        db.collection("quotes").document(quoteId).collection("comments")
+            .document(commentId).delete().await()
     }
 
     suspend fun deleteQuote(quoteId: String) {
@@ -273,6 +294,12 @@ private fun FeedScreen(user: FirebaseUser, onSignOut: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var selectedQuote by remember { mutableStateOf<Quote?>(null) }
     val scope = rememberCoroutineScope()
+    var isAdmin by remember { mutableStateOf(false) }
+
+    DisposableEffect(user.uid) {
+        val registration = QuoteRepository.listenAdmin(user.uid) { isAdmin = it }
+        onDispose { registration.remove() }
+    }
 
     DisposableEffect(Unit) {
         val registration = QuoteRepository.listenQuotes(
@@ -364,7 +391,7 @@ private fun FeedScreen(user: FirebaseUser, onSignOut: () -> Unit) {
                         QuoteCard(
                             quote = quote,
                             uid = user.uid,
-                            isMine = quote.authorUid == user.uid,
+                            isMine = isAdmin || quote.authorUid == user.uid,
                             onLike = {
                                 scope.launch {
                                     try { QuoteRepository.toggleLike(quote.id, user.uid) }
@@ -389,6 +416,7 @@ private fun FeedScreen(user: FirebaseUser, onSignOut: () -> Unit) {
         CommentsDialog(
             quote = selectedQuote!!,
             user = user,
+            isAdmin = isAdmin,
             onDismiss = { selectedQuote = null }
         )
     }
@@ -449,8 +477,8 @@ private fun QuoteCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsDialog(quote: Quote, user: FirebaseUser, onDismiss: () -> Unit) {
-    var comments by remember(quote.id) { mutableStateOf(emptyList<Pair<String, String>>()) }
+private fun CommentsDialog(quote: Quote, user: FirebaseUser, isAdmin: Boolean, onDismiss: () -> Unit) {
+    var comments by remember(quote.id) { mutableStateOf(emptyList<Comment>()) }
     var text by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -472,11 +500,19 @@ private fun CommentsDialog(quote: Quote, user: FirebaseUser, onDismiss: () -> Un
                     Text("Entäk komment ýok.", style = MaterialTheme.typography.bodySmall)
                 } else {
                     LazyColumn(Modifier.heightIn(max = 220.dp)) {
-                        items(comments) { (name, comment) ->
+                        items(comments, key = { it.id }) { comment ->
                             Column(Modifier.padding(vertical = 6.dp)) {
-                                Text(name, fontWeight = FontWeight.SemiBold,
+                                Text(comment.authorName, fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.labelMedium)
-                                Text(comment, style = MaterialTheme.typography.bodyMedium)
+                                Text(comment.text, style = MaterialTheme.typography.bodyMedium)
+                                if (isAdmin || comment.authorUid == user.uid) {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try { QuoteRepository.deleteComment(quote.id, comment.id) }
+                                            catch (_: Exception) { }
+                                        }
+                                    }) { Text("Poz") }
+                                }
                             }
                         }
                     }
